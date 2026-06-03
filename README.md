@@ -12,6 +12,18 @@ The goal: turn every trade into structured data, and surface patterns that impro
 
 ---
 
+## A Note on This Repo
+
+This project is shared as a **foundation, not a finished product**.
+
+It is not intended to be cloned and used as-is. Some sections — like **Resources** — are intentionally left sparse: the content I use personally draws on proprietary material that I can't redistribute.
+
+The real value here is the structure itself. The idea is to use this codebase as a starting point, feed it to an LLM (Claude Code, Codex, etc.), and **customise it to fit your own trading system** — your setups, your frameworks, your workflow. Everything is designed to be adapted rather than adopted wholesale.
+
+My personal version has significantly more data and content, but stays private.
+
+---
+
 ## Screenshots
 
 **Dashboard — Calendar view with performance overview**
