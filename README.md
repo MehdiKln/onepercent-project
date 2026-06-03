@@ -22,6 +22,12 @@ The real value here is the structure itself. The idea is to use this codebase as
 
 My personal version has significantly more data and content, but stays private.
 
+A few examples of what you can ask Claude Code or Codex to do with this base:
+- Add support for a different exchange (Binance, Bybit, Coinbase...) by describing the API
+- Replace the Resources section with your own framework and notes
+- Adjust the setup taxonomy, session labels, or emotion tags to match your process
+- Add new statistics modules for the markets you actually trade
+
 ---
 
 ## Screenshots
