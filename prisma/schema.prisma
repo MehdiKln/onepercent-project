@@ -1,0 +1,281 @@
+// Trading Journal & Data Collector Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Trade {
+  id               String   @id @default(cuid())
+  portfolio        String   // "manual" | "hyperliquid"
+  ticker           String
+  date             DateTime
+  dayOfWeek        String   // Auto-calculated
+  setupId          String?
+  setup            Setup?   @relation(fields: [setupId], references: [id])
+  session          String   // RTH, ETH Asia, ETH London, Week-ends
+  direction        String   // Long | Short
+  entryPrice       Float
+  exitPrice        Float?
+  stopLoss         Float?
+  takeProfit       Float?
+  takeProfit2      Float?
+  takeProfit3      Float?
+  positionSize     Float
+  pnlDollar        Float?   // Auto-calculated
+  pnlPercent       Float?   // Auto-calculated
+  plannedRR        Float?
+  realizedRR       Float?   // Auto-calculated
+  maePrice         Float?   // Maximum Adverse Excursion (lowest price for Long, highest for Short)
+  mfePrice         Float?   // Maximum Favorable Excursion (highest price for Long, lowest for Short)
+  entryTime        DateTime?
+  exitTime         DateTime?
+  duration         Int?     // Minutes, auto-calculated
+  result           String?  // Win | Loss | Breakeven | Ongoing
+  emotions         String   @default("[]") // JSON array of emotion tags
+  issues           String   @default("[]") // JSON array of issue tags (execution/risk/management)
+  issueEmotions    String   @default("[]") // JSON array of emotions linked to issues
+  comments         String?  // Legacy field, kept for backwards compatibility
+  commentsBefore   String?  // Notes before entering the trade
+  commentsDuring   String?  // Notes during the trade
+  commentsAfter    String?  // Notes after closing the trade
+  pros             String?  // What went well / positive aspects
+  cons             String?  // What went wrong / areas to improve
+
+  // Trade classification
+  setupType    String?  // e.g. "Range Low Reversal"
+  location     String?  // e.g. "Range Low"
+  regime       String?  // "Range Bound" or "Trending"
+  trendAlignment      String?  // "With Trend" or "Against Trend"
+  positionSizeCorrect Boolean  @default(true)
+  triggers     String   @default("[]") // JSON array of selected trigger strings
+
+  // Hyperliquid specific
+  liquidationPrice Float?
+  marginUsed       Float?
+  funding          Float?
+
+  // External reference for Hyperliquid trades
+  externalId       String?  @unique
+
+  images    TradeImage[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model TradeImage {
+  id        String   @id @default(cuid())
+  tradeId   String
+  trade     Trade    @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  path      String
+  type      String   // before | during | after
+  timeframe String?
+  createdAt DateTime @default(now())
+}
+
+model Setup {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  trades      Trade[]
+}
+
+model Observation {
+  id              String             @id @default(cuid())
+  categoryId      String
+  category        Category           @relation(fields: [categoryId], references: [id])
+  date            DateTime
+  ticker          String?
+  description     String
+  expectedOutcome String             // bullish | bearish | neutral
+  result          String?            // played_out | did_not_play | unclear
+  notes           String?            // Legacy field
+  notesBefore     String?            // Notes before the observation
+  notesAfter      String?            // Notes after / result analysis
+  // Category-specific fields (Market Flows)
+  signalType      String?            // e.g. "Orderbook Shift", "Resting Orders"
+  signalDetail    String?            // JSON: type-specific sub-fields
+  session         String?            // asia | london | ny | overnight | all_day
+  trendContext    String?            // with_trend | counter_trend | range
+  tags            String?            // JSON array of tag strings
+  movePercent     Float?             // % price move after signal
+  outcomeDetail   String?            // immediate | delayed | partial | faded | unclear
+  images          ObservationImage[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+model CustomSignalType {
+  id           String   @id @default(cuid())
+  categorySlug String
+  name         String
+  createdAt    DateTime @default(now())
+
+  @@unique([categorySlug, name])
+}
+
+model ObservationImage {
+  id            String      @id @default(cuid())
+  observationId String
+  observation   Observation @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  path          String
+  type          String      @default("before") // before | after
+  createdAt     DateTime    @default(now())
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  slug         String        @unique
+  description  String?
+  icon         String?       // Lucide icon name
+  observations Observation[]
+}
+
+model DevelopmentSheet {
+  id             String   @id @default(cuid())
+  date           DateTime @default(now())
+  issueKey       String?  // optional link to a TradeIssue key
+  identifyIssue  String?  // 1. Identify the Emotional Issue
+  rootCause      String?  // 2. Understanding the Root Cause
+  challengeIssue String?  // 3. Challenge Your Issue
+  actionPlan     String?  // 4. Action Plan for Improvement
+  expectedOutcome String? // 5. Expected Outcome and Future Approach
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model WeeklyOutlook {
+  id              String   @id @default(cuid())
+  year            Int
+  weekNumber      Int
+  weekStart       DateTime
+  weekEnd         DateTime
+
+  // Title & Cover
+  title           String?  // optional week title
+  coverImage      String?  // optional cover image URL
+
+  // Weekly Plan
+  regime          String?  // e.g. "Trending", "Range", "Volatile"
+  riskTone        String?  // e.g. "Risk-On", "Risk-Off", "Neutral"
+  volatility      String?  // e.g. "Low", "Medium", "High"
+  volDirection    String?  // e.g. "Expanding", "Contracting", "Stable"
+  mainDrivers         String?  // textarea
+  mainDriversDetailed String?  // detailed recap textarea
+  changedVsLast       String?  // textarea: what changed vs last week
+
+  // Key Events
+  keyEvents           String   @default("[]") // JSON string array
+  keyEventsInsights   String?  // rich text insights / deeper analysis
+  keyEventsScenarios  String?  // rich text scenarios table
+
+  // Macro Thesis
+  primaryBias     String?  // e.g. "Bullish", "Bearish", "Neutral"
+  biasReasoning   String?  // textarea
+
+  // Watchlist Update
+  watchlistUpdate String   @default("{}") // JSON: { checkboxes, comments }
+
+  // Setups Watching
+  setupsWatching      String   @default("[]") // JSON: table rows
+  setupsWatchingNotes String?  // rich text notes
+
+  // Performance Review (end of week)
+  performanceReview String?
+
+  // Level Mapping (multi-asset)
+  levelMappings     String  @default("[]") // JSON: LevelMappingEntry[]
+  // Legacy single-asset fields (kept for migration)
+  levelMappingAsset String? // @deprecated
+  checkMappings     String  @default("[]") // @deprecated
+  checkOscillators  String  @default("[]") // @deprecated
+  tradeContext      String  @default("[]") // @deprecated
+
+  dailyPlans      DailyPlan[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([year, weekNumber])
+}
+
+model DailyPlan {
+  id              String        @id @default(cuid())
+  weeklyOutlookId String
+  weeklyOutlook   WeeklyOutlook @relation(fields: [weeklyOutlookId], references: [id], onDelete: Cascade)
+  date            DateTime
+  dayOfWeek       String        // "Monday", "Tuesday", etc.
+  plan            String?       // textarea
+  title           String?       // short day title for week overview
+
+  // End of Day
+  executedTrade   Boolean       @default(false)
+  linkedTradeId   String?       // reference to Trade.id
+  endOfDayNotes   String?
+  gameGrade       String?       // "A" | "B" | "C"
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([weeklyOutlookId, date])
+}
+
+model DailyBrief {
+  id        String   @id @default(cuid())
+  title     String?
+  content   String   // markdown source
+  source    String   @default("manual") // "manual" | "gina" | "openclaw" | "webhook"
+  briefDate DateTime // the date the brief covers (may differ from createdAt)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([briefDate])
+}
+
+model PortfolioSnapshot {
+  id            String   @id @default(cuid())
+  exchange      String   // "hyperliquid" | "blofin"
+  ts            DateTime
+  accountValue  Float
+  unrealizedPnl Float
+  marginUsed    Float
+  createdAt     DateTime @default(now())
+
+  @@index([exchange, ts])
+}
+
+model MacroEvent {
+  id          String   @id @default(cuid())
+  date        DateTime
+  eventName   String
+  category    String   // Inflation | Labor | Monetary | Growth | Sentiment
+  actual      Float?
+  forecast    Float?
+  previous    Float?
+  unit        String?
+  surprise    String?  // hot | cold | inline
+  surpriseMag Float?   // ((actual - forecast) / |forecast|) * 100
+  btcPreMove  Float?
+  spxPreMove  Float?
+  btcT5m      Float?
+  btcT15m     Float?
+  btcT30m     Float?
+  btcT1h      Float?
+  btcT4h      Float?
+  btcT24h     Float?
+  btcT48h     Float?
+  spxT5m      Float?
+  spxT15m     Float?
+  spxT30m     Float?
+  spxT1h      Float?
+  spxT4h      Float?
+  spxT24h     Float?
+  spxT48h     Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
