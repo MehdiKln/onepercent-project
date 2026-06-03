@@ -1,6 +1,6 @@
 # onepercent — Personal Trading Dashboard
 
-A full-stack trading journal and performance analytics platform built for active crypto traders. Designed to replace fragmented spreadsheets with a structured system for logging trades, reviewing performance, and identifying edge in the market.
+A full-stack trading journal and performance analytics platform built for active traders. Designed to replace fragmented spreadsheets with a structured system for logging trades, reviewing performance, and identifying edge in the market.
 
 ---
 
